@@ -4,9 +4,18 @@
   // Only use one of ["low": true, "moderate": true, "high": true, "critical": true]
   "moderate": true,
   "allowlist": [ // NOTE: Please add as much information as possible to any items added to the allowList
+    // minimatch 10.x (dev only): nyc 18.0.0 (latest) -> glob 13 / test-exclude 8 request minimatch ^10.2.2. The fixes
+    // are only in minimatch 11 (GHSA-g3hv: >=11.0.1, GHSA-c859: >=11.0.8) and 10.2.6 is the last 10.x release, so no
+    // patched version exists in the consumers' range. Not in the production tree. Re-check when nyc moves to glob 14+.
     "GHSA-g3hv-75wg-m249",
     "GHSA-c859-jr93-m5j4",
+    // glob 13.x (dev only): nyc 18.0.0, test-exclude 8, rimraf 6 request glob ^13.0.x; the fix is only in glob >=14.0.6
+    // and 13.0.7 is the last 13.x release. Not in the production tree. Re-check when nyc moves to glob 14+.
     "GHSA-qxr8-q827-836c",
+    // tar 7.x (dev only): ava 8.6.0 -> @vercel/nft -> @mapbox/node-pre-gyp 2.0.3 (latest) requests tar ^7.4.0. Every
+    // advisory below is fixed only in tar 8 (>=8.0.0, GHSA-7c32 >=8.0.2) and 7.5.24 (latest 7.x, pinned via the tar@7
+    // override) is still affected, so no patched version exists in the consumer's range. Not in the production tree.
+    // Re-check when @mapbox/node-pre-gyp moves to tar 8.
     "GHSA-25mm-r35j-6hgm",
     "GHSA-3wwj-8j6r-q339",
     "GHSA-4pf9-5fpx-xmr6",
