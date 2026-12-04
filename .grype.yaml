@@ -18,11 +18,6 @@ ignore:
   - vulnerability: CVE-2026-22796
     include-aliases: true
     reason: 'Alpine base image package (apk): libcrypto3 - no npm fix available as of 2026-02-23 (moderate severity)'
-  - vulnerability: GHSA-3ppc-4f35-3m26
-    include-aliases: true
-    reason: >-
-      Base image npm package: minimatch - bundled in Node.js base image, not fixable via application dependencies as of
-      2026-02-23 (high severity)
   - vulnerability: CVE-2025-66199
     include-aliases: true
     reason: 'Alpine base image package (apk): libcrypto3 - no npm fix available as of 2026-02-23 (moderate severity)'
@@ -44,16 +39,6 @@ ignore:
   - vulnerability: CVE-2025-55130
     include-aliases: true
     reason: 'Node.js binary vulnerability: node - requires Node.js runtime update as of 2026-02-23 (critical severity)'
-  - vulnerability: GHSA-83g3-92jg-28cx
-    include-aliases: true
-    reason: >-
-      Base image npm package: tar - bundled in Node.js base image, not fixable via application dependencies as of
-      2026-02-23 (high severity)
-  - vulnerability: GHSA-34x7-hfp2-rc4v
-    include-aliases: true
-    reason: >-
-      Base image npm package: tar - bundled in Node.js base image, not fixable via application dependencies as of
-      2026-02-23 (high severity)
   - vulnerability: CVE-2026-22795
     include-aliases: true
     reason: 'Alpine base image package (apk): libcrypto3 - no npm fix available as of 2026-02-23 (moderate severity)'
@@ -63,21 +48,6 @@ ignore:
   - vulnerability: CVE-2025-11187
     include-aliases: true
     reason: 'Alpine base image package (apk): libcrypto3 - no npm fix available as of 2026-02-23 (moderate severity)'
-  - vulnerability: GHSA-73rr-hh4g-fpgx
-    include-aliases: true
-    reason: >-
-      Base image npm package: diff - bundled in Node.js base image, not fixable via application dependencies as of
-      2026-02-23 (low severity)
-  - vulnerability: GHSA-r6q2-hw4h-h46w
-    include-aliases: true
-    reason: >-
-      Base image npm package: tar - bundled in Node.js base image, not fixable via application dependencies as of
-      2026-02-23 (high severity)
-  - vulnerability: GHSA-8qq5-rm4j-mr97
-    include-aliases: true
-    reason: >-
-      Base image npm package: tar - bundled in Node.js base image, not fixable via application dependencies as of
-      2026-02-23 (high severity)
   - vulnerability: CVE-2025-55132
     include-aliases: true
     reason: 'Node.js binary vulnerability: node - requires Node.js runtime update as of 2026-02-23 (moderate severity)'
@@ -90,104 +60,186 @@ ignore:
   - vulnerability: CVE-2025-69418
     include-aliases: true
     reason: 'Alpine base image package (apk): libcrypto3 - no npm fix available as of 2026-02-23 (moderate severity)'
-  - vulnerability: GHSA-2g4f-4pwh-qvx6
+  - vulnerability: CVE-2026-107494
     include-aliases: true
-    reason: 'Unfixable npm transitive vulnerability: unknown (unknown severity) as of 2026-02-23'
-  - vulnerability: GHSA-vxpw-j846-p89q
+    reason: 'Alpine base image package (apk): libcrypto3 - no npm fix available as of 2026-12-01 (high severity)'
+  - vulnerability: CVE-2026-124709
     include-aliases: true
-    reason: >-
-      Base image npm package: undici - bundled in Node.js base image, not fixable via application dependencies as of
-      2026-07-29 (high severity)
-  - vulnerability: GHSA-23hp-3jrh-7fpw
+    reason: 'Alpine base image package (apk): libcrypto3 - no npm fix available as of 2026-12-01 (high severity)'
+  - vulnerability: CVE-2026-121482
     include-aliases: true
-    reason: >-
-      Base image npm package: tar - bundled in Node.js base image, not fixable via application dependencies as of
-      2026-07-29 (critical severity)
-  - vulnerability: GHSA-8x88-c5mf-7j5w
+    reason: 'Alpine base image package (apk): libcrypto3 - no npm fix available as of 2026-12-01 (high severity)'
+  - vulnerability: CVE-2026-84786
     include-aliases: true
-    reason: >-
-      Base image npm package: tar - bundled in Node.js base image, not fixable via application dependencies as of
-      2026-07-29 (high severity)
-  - vulnerability: GHSA-mh99-v99m-4gvg
+    reason: 'Alpine base image package (apk): libcrypto3 - no npm fix available as of 2026-12-01 (high severity)'
+  - vulnerability: CVE-2026-4738
     include-aliases: true
-    reason: >-
-      Base image npm package: brace-expansion - bundled in Node.js base image, not fixable via application dependencies
-      as of 2026-07-29 (high severity)
-  - vulnerability: GHSA-w8wr-v893-vjvp
+    reason: 'Alpine base image package (apk): zlib - no npm fix available as of 2026-12-01 (critical severity)'
+  - vulnerability: CVE-2026-95692
+    include-aliases: true
+    reason: 'Alpine base image package (apk): libcrypto3 - no npm fix available as of 2026-12-01 (high severity)'
+  - vulnerability: GHSA-g3hv-75wg-m249
     include-aliases: true
     reason: >-
-      Base image npm package: tar - bundled in Node.js base image, not fixable via application dependencies as of
-      2026-07-29 (moderate severity)
-  - vulnerability: GHSA-3jxr-9vmj-r5cp
+      npm minimatch 10.x, dev only here (nyc 18.0.0 -> glob 13 / test-exclude 8 request ^10.2.2); fixed only in
+      minimatch 11, no patched 10.x release; not in the production tree, but the npm bundled in the Node.js base
+      image also ships it; as of 2026-12-04 (moderate severity)
+  - vulnerability: CVE-2026-107496
+    include-aliases: true
+    reason: 'Alpine base image package (apk): libcrypto3 - no npm fix available as of 2026-12-01 (high severity)'
+  - vulnerability: CVE-2026-95691
+    include-aliases: true
+    reason: 'Alpine base image package (apk): libcrypto3 - no npm fix available as of 2026-12-01 (high severity)'
+  - vulnerability: CVE-2026-88823
+    include-aliases: true
+    reason: 'Alpine base image package (apk): libcrypto3 - no npm fix available as of 2026-12-01 (high severity)'
+  - vulnerability: CVE-2026-95690
+    include-aliases: true
+    reason: 'Alpine base image package (apk): libcrypto3 - no npm fix available as of 2026-12-01 (moderate severity)'
+  - vulnerability: CVE-2026-88822
+    include-aliases: true
+    reason: 'Alpine base image package (apk): libcrypto3 - no npm fix available as of 2026-12-01 (moderate severity)'
+  - vulnerability: CVE-2026-35190
+    include-aliases: true
+    reason: 'Alpine base image package (apk): libcrypto3 - no npm fix available as of 2026-12-01 (moderate severity)'
+  - vulnerability: CVE-2026-107493
+    include-aliases: true
+    reason: 'Alpine base image package (apk): libcrypto3 - no npm fix available as of 2026-12-01 (high severity)'
+  - vulnerability: GHSA-c859-jr93-m5j4
     include-aliases: true
     reason: >-
-      Base image npm package: brace-expansion - bundled in Node.js base image, not fixable via application dependencies
-      as of 2026-07-29 (high severity)
-  - vulnerability: GHSA-gvwx-54wh-qm9j
+      npm minimatch 10.x, dev only here (nyc 18.0.0 -> glob 13 / test-exclude 8 request ^10.2.2); fixed only in
+      minimatch 11, no patched 10.x release; not in the production tree, but the npm bundled in the Node.js base
+      image also ships it; as of 2026-12-04 (moderate severity)
+  - vulnerability: GHSA-qxr8-q827-836c
     include-aliases: true
     reason: >-
-      Base image npm package: tar - bundled in Node.js base image, not fixable via application dependencies as of
-      2026-07-29 (moderate severity)
-  - vulnerability: GHSA-p88m-4jfj-68fv
+      npm glob 13.x, dev only here (nyc 18.0.0, test-exclude 8, rimraf 6 request ^13.0.x); fixed only in glob
+      >=14.0.6, no patched 13.x release; not in the production tree, but the npm bundled in the Node.js base image
+      also ships it; as of 2026-12-04 (moderate severity)
+  - vulnerability: CVE-2026-84785
+    include-aliases: true
+    reason: 'Alpine base image package (apk): libcrypto3 - no npm fix available as of 2026-12-03 (moderate severity)'
+  - vulnerability: CVE-2026-140044
+    include-aliases: true
+    reason: 'Alpine base image package (apk): busybox - no npm fix available as of 2026-12-03 (high severity)'
+  - vulnerability: GHSA-25mm-r35j-6hgm
     include-aliases: true
     reason: >-
-      Base image npm package: undici - bundled in Node.js base image, not fixable via application dependencies as of
-      2026-07-29 (moderate severity)
-  - vulnerability: GHSA-vmf3-w455-68vh
+      npm tar 7.x, dev only here (ava -> @vercel/nft -> @mapbox/node-pre-gyp 2.0.3 requests ^7.4.0); fixed only in
+      tar 8, 7.5.24 is the latest 7.x; not in the production tree, but the npm bundled in the Node.js base image also
+      ships it; as of 2026-12-04 (high severity)
+  - vulnerability: CVE-2026-120666
+    include-aliases: true
+    reason: 'Alpine base image package (apk): libcrypto3 - no npm fix available as of 2026-12-03 (info severity)'
+  - vulnerability: GHSA-3wwj-8j6r-q339
     include-aliases: true
     reason: >-
-      Base image npm package: tar - bundled in Node.js base image, not fixable via application dependencies as of
-      2026-07-29 (moderate severity)
-  - vulnerability: GHSA-g8m3-5g58-fq7m
+      npm tar 7.x, dev only here (ava -> @vercel/nft -> @mapbox/node-pre-gyp 2.0.3 requests ^7.4.0); fixed only in
+      tar 8, 7.5.24 is the latest 7.x; not in the production tree, but the npm bundled in the Node.js base image also
+      ships it; as of 2026-12-04 (high severity)
+  - vulnerability: GHSA-4pf9-5fpx-xmr6
     include-aliases: true
     reason: >-
-      Base image npm package: undici - bundled in Node.js base image, not fixable via application dependencies as of
-      2026-07-29 (low severity)
-  - vulnerability: GHSA-35p6-xmwp-9g52
+      npm tar 7.x, dev only here (ava -> @vercel/nft -> @mapbox/node-pre-gyp 2.0.3 requests ^7.4.0); fixed only in
+      tar 8, 7.5.24 is the latest 7.x; not in the production tree, but the npm bundled in the Node.js base image also
+      ships it; as of 2026-12-04 (high severity)
+  - vulnerability: GHSA-6wwr-g865-f46r
     include-aliases: true
     reason: >-
-      Base image npm package: undici - bundled in Node.js base image, not fixable via application dependencies as of
-      2026-07-29 (low severity)
-  - vulnerability: GHSA-r292-9mhp-454m
+      npm tar 7.x, dev only here (ava -> @vercel/nft -> @mapbox/node-pre-gyp 2.0.3 requests ^7.4.0); fixed only in
+      tar 8, 7.5.24 is the latest 7.x; not in the production tree, but the npm bundled in the Node.js base image also
+      ships it; as of 2026-12-04 (high severity)
+  - vulnerability: GHSA-72fp-85cc-g945
     include-aliases: true
     reason: >-
-      Base image npm package: tar - bundled in Node.js base image, not fixable via application dependencies as of
-      2026-07-29 (moderate severity)
-  - vulnerability: GHSA-rgw5-rvv9-x895
+      npm tar 7.x, dev only here (ava -> @vercel/nft -> @mapbox/node-pre-gyp 2.0.3 requests ^7.4.0); fixed only in
+      tar 8, 7.5.24 is the latest 7.x; not in the production tree, but the npm bundled in the Node.js base image also
+      ships it; as of 2026-12-04 (high severity)
+  - vulnerability: GHSA-7c32-79xj-j3jp
     include-aliases: true
     reason: >-
-      Base image npm package: brace-expansion - bundled in Node.js base image, not fixable via application dependencies
-      as of 2026-09-18 (high severity)
-  - vulnerability: GHSA-mwp4-54f8-5fhr
+      npm tar 7.x, dev only here (ava -> @vercel/nft -> @mapbox/node-pre-gyp 2.0.3 requests ^7.4.0); fixed only in
+      tar 8, 7.5.24 is the latest 7.x; not in the production tree, but the npm bundled in the Node.js base image also
+      ships it; as of 2026-12-04 (high severity)
+  - vulnerability: GHSA-98v3-7xjr-fg83
     include-aliases: true
     reason: >-
-      Base image npm package: ip-address - bundled in Node.js base image, not fixable via application dependencies as of
-      2026-09-18 (high severity)
-  - vulnerability: GHSA-4xrf-jv44-h6hh
+      npm tar 7.x, dev only here (ava -> @vercel/nft -> @mapbox/node-pre-gyp 2.0.3 requests ^7.4.0); fixed only in
+      tar 8, 7.5.24 is the latest 7.x; not in the production tree, but the npm bundled in the Node.js base image also
+      ships it; as of 2026-12-04 (high severity)
+  - vulnerability: GHSA-9hmx-4f52-v64x
     include-aliases: true
     reason: >-
-      Base image npm package: ip-address - bundled in Node.js base image, not fixable via application dependencies as of
-      2026-09-18 (moderate severity)
-  - vulnerability: GHSA-22jq-vg5j-6vgg
+      npm tar 7.x, dev only here (ava -> @vercel/nft -> @mapbox/node-pre-gyp 2.0.3 requests ^7.4.0); fixed only in
+      tar 8, 7.5.24 is the latest 7.x; not in the production tree, but the npm bundled in the Node.js base image also
+      ships it; as of 2026-12-04 (high severity)
+  - vulnerability: GHSA-ffhw-4r4q-5cwv
     include-aliases: true
     reason: >-
-      Base image npm package: ip-address - bundled in Node.js base image, not fixable via application dependencies as of
-      2026-09-18 (moderate severity)
-  - vulnerability: GHSA-v3r7-h72x-cjcm
+      npm tar 7.x, dev only here (ava -> @vercel/nft -> @mapbox/node-pre-gyp 2.0.3 requests ^7.4.0); fixed only in
+      tar 8, 7.5.24 is the latest 7.x; not in the production tree, but the npm bundled in the Node.js base image also
+      ships it; as of 2026-12-04 (high severity)
+  - vulnerability: GHSA-gvrf-jx37-rjv5
     include-aliases: true
     reason: >-
-      Base image npm package: undici - bundled in Node.js base image, not fixable via application dependencies as of
-      2026-09-18 (moderate severity)
-  - vulnerability: GHSA-m8rv-5g2x-5cg5
+      npm tar 7.x, dev only here (ava -> @vercel/nft -> @mapbox/node-pre-gyp 2.0.3 requests ^7.4.0); fixed only in
+      tar 8, 7.5.24 is the latest 7.x; not in the production tree, but the npm bundled in the Node.js base image also
+      ships it; as of 2026-12-04 (high severity)
+  - vulnerability: GHSA-hqgx-p3r3-2cfg
     include-aliases: true
     reason: >-
-      Base image npm package: undici - bundled in Node.js base image, not fixable via application dependencies as of
-      2026-09-18 (moderate severity)
-  - vulnerability: GHSA-8xcm-r25x-g524
+      npm tar 7.x, dev only here (ava -> @vercel/nft -> @mapbox/node-pre-gyp 2.0.3 requests ^7.4.0); fixed only in
+      tar 8, 7.5.24 is the latest 7.x; not in the production tree, but the npm bundled in the Node.js base image also
+      ships it; as of 2026-12-04 (high severity)
+  - vulnerability: GHSA-jmj2-9c5q-vw73
     include-aliases: true
     reason: >-
-      Base image npm package: undici - bundled in Node.js base image, not fixable via application dependencies as of
-      2026-09-18 (moderate severity)
+      npm tar 7.x, dev only here (ava -> @vercel/nft -> @mapbox/node-pre-gyp 2.0.3 requests ^7.4.0); fixed only in
+      tar 8, 7.5.24 is the latest 7.x; not in the production tree, but the npm bundled in the Node.js base image also
+      ships it; as of 2026-12-04 (high severity)
+  - vulnerability: GHSA-mhqm-9wj8-w7r4
+    include-aliases: true
+    reason: >-
+      npm tar 7.x, dev only here (ava -> @vercel/nft -> @mapbox/node-pre-gyp 2.0.3 requests ^7.4.0); fixed only in
+      tar 8, 7.5.24 is the latest 7.x; not in the production tree, but the npm bundled in the Node.js base image also
+      ships it; as of 2026-12-04 (high severity)
+  - vulnerability: GHSA-mpg7-vg3p-wc3m
+    include-aliases: true
+    reason: >-
+      npm tar 7.x, dev only here (ava -> @vercel/nft -> @mapbox/node-pre-gyp 2.0.3 requests ^7.4.0); fixed only in
+      tar 8, 7.5.24 is the latest 7.x; not in the production tree, but the npm bundled in the Node.js base image also
+      ships it; as of 2026-12-04 (high severity)
+  - vulnerability: GHSA-p96f-8xj2-g85p
+    include-aliases: true
+    reason: >-
+      npm tar 7.x, dev only here (ava -> @vercel/nft -> @mapbox/node-pre-gyp 2.0.3 requests ^7.4.0); fixed only in
+      tar 8, 7.5.24 is the latest 7.x; not in the production tree, but the npm bundled in the Node.js base image also
+      ships it; as of 2026-12-04 (moderate severity)
+  - vulnerability: GHSA-qv2w-fc3h-pm27
+    include-aliases: true
+    reason: >-
+      npm tar 7.x, dev only here (ava -> @vercel/nft -> @mapbox/node-pre-gyp 2.0.3 requests ^7.4.0); fixed only in
+      tar 8, 7.5.24 is the latest 7.x; not in the production tree, but the npm bundled in the Node.js base image also
+      ships it; as of 2026-12-04 (high severity)
+  - vulnerability: GHSA-rgjp-p5j7-w36x
+    include-aliases: true
+    reason: >-
+      npm tar 7.x, dev only here (ava -> @vercel/nft -> @mapbox/node-pre-gyp 2.0.3 requests ^7.4.0); fixed only in
+      tar 8, 7.5.24 is the latest 7.x; not in the production tree, but the npm bundled in the Node.js base image also
+      ships it; as of 2026-12-04 (high severity)
+  - vulnerability: GHSA-wpwg-r92p-fjjh
+    include-aliases: true
+    reason: >-
+      npm tar 7.x, dev only here (ava -> @vercel/nft -> @mapbox/node-pre-gyp 2.0.3 requests ^7.4.0); fixed only in
+      tar 8, 7.5.24 is the latest 7.x; not in the production tree, but the npm bundled in the Node.js base image also
+      ships it; as of 2026-12-04 (high severity)
+  - vulnerability: GHSA-xm6h-2993-3ch9
+    include-aliases: true
+    reason: >-
+      npm tar 7.x, dev only here (ava -> @vercel/nft -> @mapbox/node-pre-gyp 2.0.3 requests ^7.4.0); fixed only in
+      tar 8, 7.5.24 is the latest 7.x; not in the production tree, but the npm bundled in the Node.js base image also
+      ships it; as of 2026-12-04 (high severity)
 output:
   - table
   - json

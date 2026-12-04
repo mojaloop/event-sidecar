@@ -1,3 +1,14 @@
 ## Add a TODO comment indicating the reason for each rejected dependency upgrade added to this list, and what should be done to resolve it (i.e. handle it through a story, etc).
 reject: [
+  # TODO: openapi-backend 5.26.1 makes 14 unit tests fail with sinon "Attempted to wrap logEvent which is already
+  # wrapped" (every other update passes on its own; seen 2026-12-01). Held at 5.21.0 until the tests' stubbing is
+  # reworked for the newer openapi-backend; handle in a follow-up story.
+  "openapi-backend",
+  # TODO: hold the process-exit releases from mojaloop/project#4605 (central-services-logger 12,
+  # central-services-stream 12, database-lib 12, central-services-shared 20). They leave the process exit to
+  # the application through Util.startingProcess, which this service does not use yet, so its SIGTERM and
+  # crash shutdown would change. Move all four together when the service adopts startingProcess, tracked as
+  # step 4 of mojaloop/project#4604 (this service is not on that list yet).
+  "@mojaloop/central-services-logger",
+  "@mojaloop/central-services-stream"
 ]
