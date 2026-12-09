@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [15.0.2](https://github.com/mojaloop/event-sidecar/compare/v15.0.1...v15.0.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* **deps:** drop unused glob and scope overrides per major ([003b8e3](https://github.com/mojaloop/event-sidecar/commit/003b8e3637b4884ad9132342a8849b4199f26f9d))
+* **security:** patch cross-spawn and allowlist dev-only glob and tar advisories ([7721ef5](https://github.com/mojaloop/event-sidecar/commit/7721ef5038d6ca23433033f9b1eb30de5b284d3b))
+
+
+### Chore
+
+* point the startingProcess hold at mojaloop/project[#4604](https://github.com/mojaloop/event-sidecar/issues/4604) step 4 ([04ef8d4](https://github.com/mojaloop/event-sidecar/commit/04ef8d460ad8b25d1f3defb3d0e6f42872c73afe)), closes [mojaloop/project#4605](https://github.com/mojaloop/project/issues/4605) [#4605](https://github.com/mojaloop/event-sidecar/issues/4605)
+* **sbom:** update sbom [skip ci] ([c6daa0d](https://github.com/mojaloop/event-sidecar/commit/c6daa0d7eaf535ce5c502cc2b1204b3ce3137a4f))
+* **security:** drop exceptions that no longer match and spell out npm-check-updates ([9403202](https://github.com/mojaloop/event-sidecar/commit/9403202cfa9190c80ba627ccf0c5110716ab5850))
+* **security:** drop grype ignores the refreshed dependency tree made dead ([8305abc](https://github.com/mojaloop/event-sidecar/commit/8305abcd214dc8639bb0030ba28a82ddb9189ff0))
+* update dependencies and apply security patches ([f010ff4](https://github.com/mojaloop/event-sidecar/commit/f010ff4d39e9093c5fe8680811d15b395629167d))
+* update dependencies, apply security patches and move to Node 26 ([14180c9](https://github.com/mojaloop/event-sidecar/commit/14180c98435311d93d65907b220eacc4feb3caf6)), closes [mojaloop/project#4605](https://github.com/mojaloop/project/issues/4605)
+
 ### [15.0.1](https://github.com/mojaloop/event-sidecar/compare/v15.0.0...v15.0.1) (2026-09-22)
 
 
