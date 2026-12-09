@@ -240,6 +240,31 @@ ignore:
       npm tar 7.x, dev only here (ava -> @vercel/nft -> @mapbox/node-pre-gyp 2.0.3 requests ^7.4.0); fixed only in
       tar 8, 7.5.24 is the latest 7.x; not in the production tree, but the npm bundled in the Node.js base image also
       ships it; as of 2026-12-04 (high severity)
+  - vulnerability: GHSA-c6wh-w8c3-cv3g
+    include-aliases: true
+    reason: >-
+      npm glob 7.x and 13.x, dev only here (nyc 18.0.0, test-exclude 8, rimraf 6 request ^13.0.x; standard 17 ->
+      eslint 8 -> flat-cache 3 -> rimraf 3 requests ^7.1.3); fixed only in glob >=14.0.6, no patched 7.x or 13.x
+      release; not in the production tree, but the npm bundled in the Node.js base image also ships it; as of
+      2026-12-09 (moderate severity)
+  - vulnerability: GHSA-9239-v992-p74f
+    include-aliases: true
+    reason: >-
+      npm tar 7.x, dev only here (ava -> @vercel/nft -> @mapbox/node-pre-gyp 2.0.3 requests ^7.4.0); fixed only in
+      tar 8, 7.5.24 is the latest 7.x; not in the production tree, but the npm bundled in the Node.js base image also
+      ships it; as of 2026-12-09 (high severity)
+  - vulnerability: GHSA-5qxq-cgm8-6j7r
+    include-aliases: true
+    reason: >-
+      npm tar 7.x, dev only here (ava -> @vercel/nft -> @mapbox/node-pre-gyp 2.0.3 requests ^7.4.0); fixed only in
+      tar 8, 7.5.24 is the latest 7.x; not in the production tree, but the npm bundled in the Node.js base image also
+      ships it; as of 2026-12-09 (high severity)
+  - vulnerability: GHSA-343g-5v7x-x325
+    include-aliases: true
+    reason: >-
+      npm tar 7.x, dev only here (ava -> @vercel/nft -> @mapbox/node-pre-gyp 2.0.3 requests ^7.4.0); fixed only in
+      tar 8, 7.5.24 is the latest 7.x; not in the production tree, but the npm bundled in the Node.js base image also
+      ships it; as of 2026-12-09 (high severity)
 output:
   - table
   - json

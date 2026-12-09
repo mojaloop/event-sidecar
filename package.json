@@ -69,7 +69,7 @@
   },
   "devDependencies": {
     "@ava/typescript": "7.0.0",
-    "audit-ci": "7.1.0",
+    "audit-ci": "7.1.1",
     "ava": "8.6.0",
     "esm": "3.2.25",
     "get-port": "7.2.0",
@@ -87,7 +87,7 @@
   },
   "overrides": {
     "nan": "2.30.0",
-    "cross-spawn": "7.1.0",
+    "cross-spawn": "7.1.2",
     "swagmock": {
       "validator": "13.15.22"
     },
