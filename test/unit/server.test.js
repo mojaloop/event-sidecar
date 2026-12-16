@@ -375,11 +375,32 @@ setupTest.serial('stop after a failed start closes the gRPC server that was star
   test.true(disconnectStub.calledOnce)
 })
 
-setupTest.serial('stop propagates a Kafka producer disconnect failure', async test => {
-  sandbox.stub(KafkaProducer, 'disconnect').rejects(new Error('disconnect failed'))
+setupTest.serial('stop reports a Kafka producer disconnect failure as an AggregateError', async test => {
+  const disconnectError = new Error('disconnect failed')
+  sandbox.stub(KafkaProducer, 'disconnect').rejects(disconnectError)
   await ServerProxy.initialize()
 
-  await test.throwsAsync(() => ServerProxy.stop(), { message: 'disconnect failed' })
+  const err = await test.throwsAsync(() => ServerProxy.stop(), { instanceOf: AggregateError, message: 'stop failed' })
+  test.deepEqual(err.errors, [disconnectError])
+})
+
+setupTest.serial('stop runs every step when earlier ones fail and throws the failures together', async test => {
+  const httpError = new Error('http stop failed')
+  const grpcError = new Error('grpc stop failed')
+  const disconnectStub = sandbox.stub(KafkaProducer, 'disconnect').resolves()
+  ServerStub.stop.rejects(httpError)
+  const { grpcServer } = await ServerProxy.initialize()
+  sandbox.stub(grpcServer.server, 'tryShutdown').throws(grpcError)
+
+  const err = await test.throwsAsync(() => ServerProxy.stop(), { instanceOf: AggregateError, message: 'stop failed' })
+  test.deepEqual(err.errors, [httpError, grpcError])
+  test.true(ServerStub.stop.calledOnce)
+  test.true(grpcServer.server.tryShutdown.calledOnce)
+  test.true(disconnectStub.calledOnce, 'the Kafka producers are still disconnected')
+
+  await ServerProxy.stop()
+  test.true(ServerStub.stop.calledOnce, 'a second stop does not retry the HTTP server')
+  test.true(grpcServer.server.tryShutdown.calledOnce, 'a second stop does not retry the gRPC server')
 })
 
 setupTest.serial('stopRPCServer waits for tryShutdown', async test => {

@@ -197,39 +197,57 @@ const initialize = async (port = Config.PORT, grpcHost = Config.EVENT_LOGGER_GRP
  * @param {number} timeoutMs How long to wait for in-flight calls
  * @returns {Promise<void>} Settles once the gRPC server has shut down
  */
-const stopRPCServer = (grpcServer, timeoutMs = STOP_TIMEOUT_MS) => new Promise((resolve) => {
+const stopRPCServer = (grpcServer, timeoutMs = STOP_TIMEOUT_MS) => new Promise((resolve, reject) => {
   const timer = setTimeout(() => {
     Logger.isWarnEnabled && Logger.warn(`gRPC server did not shut down within ${timeoutMs} ms, forcing it`)
     grpcServer.server.forceShutdown()
     resolve()
   }, timeoutMs)
-  grpcServer.server.tryShutdown(() => {
+  try {
+    grpcServer.server.tryShutdown(() => {
+      clearTimeout(timer)
+      resolve()
+    })
+  } catch (err) {
     clearTimeout(timer)
-    resolve()
-  })
+    reject(err)
+  }
 })
 
 /**
  * @function stop
  *
- * @description Closes what initialize() opened, in reverse order: the HTTP server, then the gRPC server, so no new
- * events arrive, then the Kafka producers, which flush what is still queued. Safe to call more than once and after a
+ * @description Closes what initialize() opened, in this order: the HTTP server, then the gRPC server, so no new
+ * events arrive, then the Kafka producers, which flush what is still queued. Every step runs even if an earlier one
+ * fails; the failures are thrown together at the end as an AggregateError. Safe to call more than once and after a
  * failed start.
  *
  * @returns {Promise<void>} Settles once everything is closed
+ * @throws {AggregateError} 'stop failed', with one error per failed step
  */
 const stop = async () => {
-  if (apiServer) {
-    const server = apiServer
-    apiServer = null
-    await server.stop({ timeout: STOP_TIMEOUT_MS })
+  const steps = [
+    () => {
+      const server = apiServer
+      apiServer = null
+      return server?.stop({ timeout: STOP_TIMEOUT_MS })
+    },
+    () => {
+      const grpcServer = rpcServer
+      rpcServer = null
+      return grpcServer && stopRPCServer(grpcServer)
+    },
+    () => KafkaProducer.disconnect()
+  ]
+  const failures = []
+  for (const step of steps) {
+    try {
+      await step()
+    } catch (err) {
+      failures.push(err)
+    }
   }
-  if (rpcServer) {
-    const grpcServer = rpcServer
-    rpcServer = null
-    await stopRPCServer(grpcServer)
-  }
-  await KafkaProducer.disconnect()
+  if (failures.length) throw new AggregateError(failures, 'stop failed')
 }
 
 module.exports = {
