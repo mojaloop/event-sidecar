@@ -34,10 +34,12 @@ const Sinon = require('sinon')
 const Logger = require('@mojaloop/central-services-logger')
 const eventSDK = require('@mojaloop/event-sdk')
 const eventHandler = require('../../src/domain/event/handler')
+const KafkaProducer = require('../../src/lib/kafka/producer')
 const ProxyHelper = require('../util/proxyHelper')
 
 let sandbox
 let HapiStub
+let ServerStub
 let ServerFullProxy
 let ServerProxy
 
@@ -51,6 +53,7 @@ setupTest.serial.beforeEach(() => {
 
     ServerFullProxy = ProxyHelper.createServerFullProxy(sandbox)
     HapiStub = ServerFullProxy.HapiStub
+    ServerStub = ServerFullProxy.ServerStub
     ServerProxy = ServerFullProxy.ServerProxy
   } catch (err) {
     Logger.isErrorEnabled && Logger.error(`beforeEach failed with error - ${JSON.stringify(err, null, 2)}`)
@@ -63,6 +66,7 @@ setupTest.serial.afterEach(() => {
     process.env.LOG_ENABLED = TEMP_LOG_ENABLED
     sandbox = null
     HapiStub = null
+    ServerStub = null
     ServerFullProxy = null
     ServerProxy = null
   } catch (err) {
@@ -342,4 +346,61 @@ setupTest.serial('initialize grpc server with service and trancastionId', async 
     test.fail()
   }
   eventHandlerStub.restore()
+})
+
+setupTest.serial('stop closes the HTTP server, the gRPC server and the Kafka producers once', async test => {
+  const disconnectStub = sandbox.stub(KafkaProducer, 'disconnect').resolves()
+  const { grpcServer } = await ServerProxy.initialize()
+  const tryShutdownSpy = sandbox.spy(grpcServer.server, 'tryShutdown')
+
+  await ServerProxy.stop()
+  test.true(ServerStub.stop.calledOnceWithExactly({ timeout: 3000 }))
+  test.true(tryShutdownSpy.calledOnce)
+  test.true(disconnectStub.calledOnce)
+  test.true(ServerStub.stop.calledBefore(tryShutdownSpy))
+  test.true(tryShutdownSpy.calledBefore(disconnectStub))
+
+  await ServerProxy.stop()
+  test.true(ServerStub.stop.calledOnce, 'HTTP server is not stopped twice')
+  test.true(tryShutdownSpy.calledOnce, 'gRPC server is not stopped twice')
+})
+
+setupTest.serial('stop after a failed start closes the gRPC server that was started', async test => {
+  const disconnectStub = sandbox.stub(KafkaProducer, 'disconnect').resolves()
+  ServerStub.start.rejects(new Error('listen EADDRINUSE'))
+
+  await test.throwsAsync(() => ServerProxy.initialize(), { message: 'listen EADDRINUSE' })
+  await ServerProxy.stop()
+  test.false(ServerStub.stop.called, 'the HTTP server never started')
+  test.true(disconnectStub.calledOnce)
+})
+
+setupTest.serial('stop propagates a Kafka producer disconnect failure', async test => {
+  sandbox.stub(KafkaProducer, 'disconnect').rejects(new Error('disconnect failed'))
+  await ServerProxy.initialize()
+
+  await test.throwsAsync(() => ServerProxy.stop(), { message: 'disconnect failed' })
+})
+
+setupTest.serial('stopRPCServer waits for tryShutdown', async test => {
+  const grpcServer = {
+    server: {
+      tryShutdown: sandbox.stub().yields(),
+      forceShutdown: sandbox.stub()
+    }
+  }
+  await ServerProxy.stopRPCServer(grpcServer, 1000)
+  test.true(grpcServer.server.tryShutdown.calledOnce)
+  test.false(grpcServer.server.forceShutdown.called)
+})
+
+setupTest.serial('stopRPCServer forces the shutdown when in-flight calls do not finish in time', async test => {
+  const grpcServer = {
+    server: {
+      tryShutdown: sandbox.stub(),
+      forceShutdown: sandbox.stub()
+    }
+  }
+  await ServerProxy.stopRPCServer(grpcServer, 10)
+  test.true(grpcServer.server.forceShutdown.calledOnce)
 })

@@ -44,6 +44,11 @@ class EventLoggingServiceServerMock extends EventEmitter {
     super()
     this.host = host
     this.port = port
+    // the grpc-js Server the real class wraps, as far as stop() uses it
+    this.server = {
+      tryShutdown: (callback) => callback(),
+      forceShutdown: () => {}
+    }
     Logger.isInfoEnabled && Logger.info(`STUB-EventLoggingServiceServer::constructor(${host},${port})`)
   }
 

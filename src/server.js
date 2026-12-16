@@ -40,6 +40,7 @@ const HealthHandler = require('./handlers/health')
 const EventHandler = require('./handlers/event')
 const eventSDK = require('@mojaloop/event-sdk')
 const eventHandler = require('./domain/event/handler')
+const KafkaProducer = require('./lib/kafka/producer')
 
 const openAPIOptions = {
   api: Path.resolve(__dirname, './interface/swagger.json'),
@@ -53,6 +54,14 @@ const openAPIOptions = {
 }
 
 const LOG_ENABLED = !!process.env.LOG_ENABLED | false
+
+// Each server gets this long to finish in-flight requests on stop. Both together stay well inside the 10 s that
+// Util.startingProcess allows a stop after a crash, leaving room for the Kafka producers to flush.
+const STOP_TIMEOUT_MS = 3000
+
+// What initialize() has started, so stop() can close it, including after a start that failed half-way.
+let apiServer = null
+let rpcServer = null
 
 /**
  * @function createServer
@@ -170,16 +179,62 @@ const createRPCServer = async (grpcHost = Config.EVENT_LOGGER_GRPC_HOST, grpcPor
 }
 
 const initialize = async (port = Config.PORT, grpcHost = Config.EVENT_LOGGER_GRPC_HOST, grpcPort = Config.EVENT_LOGGER_GRPC_PORT) => {
-  const grpcServer = await createRPCServer(grpcHost, grpcPort)
-  const server = await createServer(port)
-  Logger.isInfoEnabled && Logger.info(`Server running on ${server.info.host}:${server.info.port}`)
+  rpcServer = await createRPCServer(grpcHost, grpcPort)
+  apiServer = await createServer(port)
+  Logger.isInfoEnabled && Logger.info(`Server running on ${apiServer.info.host}:${apiServer.info.port}`)
   return {
-    server,
-    grpcServer
+    server: apiServer,
+    grpcServer: rpcServer
   }
+}
+
+/**
+ * @function stopRPCServer
+ *
+ * @description Stops the gRPC server, letting in-flight calls finish for up to timeoutMs before forcing it down
+ *
+ * @param {EventLoggingServiceServer} grpcServer The server returned by createRPCServer
+ * @param {number} timeoutMs How long to wait for in-flight calls
+ * @returns {Promise<void>} Settles once the gRPC server has shut down
+ */
+const stopRPCServer = (grpcServer, timeoutMs = STOP_TIMEOUT_MS) => new Promise((resolve) => {
+  const timer = setTimeout(() => {
+    Logger.isWarnEnabled && Logger.warn(`gRPC server did not shut down within ${timeoutMs} ms, forcing it`)
+    grpcServer.server.forceShutdown()
+    resolve()
+  }, timeoutMs)
+  grpcServer.server.tryShutdown(() => {
+    clearTimeout(timer)
+    resolve()
+  })
+})
+
+/**
+ * @function stop
+ *
+ * @description Closes what initialize() opened, in reverse order: the HTTP server, then the gRPC server, so no new
+ * events arrive, then the Kafka producers, which flush what is still queued. Safe to call more than once and after a
+ * failed start.
+ *
+ * @returns {Promise<void>} Settles once everything is closed
+ */
+const stop = async () => {
+  if (apiServer) {
+    const server = apiServer
+    apiServer = null
+    await server.stop({ timeout: STOP_TIMEOUT_MS })
+  }
+  if (rpcServer) {
+    const grpcServer = rpcServer
+    rpcServer = null
+    await stopRPCServer(grpcServer)
+  }
+  await KafkaProducer.disconnect()
 }
 
 module.exports = {
   createServer,
-  initialize
+  initialize,
+  stop,
+  stopRPCServer
 }
