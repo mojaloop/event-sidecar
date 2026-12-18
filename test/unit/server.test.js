@@ -348,6 +348,51 @@ setupTest.serial('initialize grpc server with service and trancastionId', async 
   eventHandlerStub.restore()
 })
 
+// event-sdk does not await the EVENT_RECEIVED listener, so a failure in it must be logged, not left as an unhandled
+// rejection: under central-services-logger 12 and Util.startingProcess that would stop the service.
+const emitAndCollectUnhandled = async (grpcServer, eventMessage) => {
+  const unhandled = []
+  const onUnhandled = (reason) => unhandled.push(reason)
+  process.on('unhandledRejection', onUnhandled)
+  try {
+    grpcServer.emit(eventSDK.EVENT_RECEIVED, eventMessage)
+    await new Promise(resolve => setImmediate(resolve))
+    await new Promise(resolve => setImmediate(resolve))
+  } finally {
+    process.off('unhandledRejection', onUnhandled)
+  }
+  return unhandled
+}
+
+setupTest.serial('grpc event: a Kafka produce failure is logged and does not escape as an unhandled rejection', async test => {
+  const kafkaError = new Error('Local: Broker transport failure')
+  const logEventStub = sandbox.stub(eventHandler, 'logEvent').rejects(kafkaError)
+  const errorSpy = sandbox.spy(Logger, 'error')
+  const { grpcServer } = await ServerProxy.initialize()
+  const eventMessage = { id: 'event-1', metadata: { trace: { traceId: 'trace-1', spanId: 'span-1', tags: {} } } }
+
+  test.deepEqual(await emitAndCollectUnhandled(grpcServer, eventMessage), [])
+  test.true(logEventStub.calledOnceWithExactly(eventMessage))
+  test.true(errorSpy.calledWith(
+    'Event Sidecar: failed to send the gRPC event event-1 to Kafka (traceId: trace-1)', kafkaError
+  ))
+  await test.notThrowsAsync(grpcServer.listeners(eventSDK.EVENT_RECEIVED)[0](eventMessage), 'the listener resolves')
+})
+
+setupTest.serial('grpc event: an error before the Kafka call is logged and does not escape as an unhandled rejection', async test => {
+  const logEventStub = sandbox.stub(eventHandler, 'logEvent').resolves(true)
+  const errorSpy = sandbox.spy(Logger, 'error')
+  const { grpcServer } = await ServerProxy.initialize()
+  // with LOG_ENABLED, a trace without tags throws while building the log line
+  const eventMessage = { id: 'event-2', metadata: { trace: { traceId: 'trace-2', spanId: 'span-2' } } }
+
+  test.deepEqual(await emitAndCollectUnhandled(grpcServer, eventMessage), [])
+  test.false(logEventStub.called)
+  test.true(errorSpy.calledWith(
+    'Event Sidecar: failed to send the gRPC event event-2 to Kafka (traceId: trace-2)', Sinon.match.instanceOf(TypeError)
+  ))
+})
+
 setupTest.serial('stop closes the HTTP server, the gRPC server and the Kafka producers once', async test => {
   const disconnectStub = sandbox.stub(KafkaProducer, 'disconnect').resolves()
   const { grpcServer } = await ServerProxy.initialize()

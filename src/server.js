@@ -139,37 +139,43 @@ const createServer = async (port) => {
 const createRPCServer = async (grpcHost = Config.EVENT_LOGGER_GRPC_HOST, grpcPort = Config.EVENT_LOGGER_GRPC_PORT) => {
   const grpcServer = new eventSDK.EventLoggingServiceServer(grpcHost, grpcPort)
   Logger.isInfoEnabled && Logger.info(`GRPC Server started at host: ${grpcServer.host}, port: ${grpcServer.port}`)
+  // event-sdk emits this without awaiting the listener and has already answered the gRPC call 'accepted', so a
+  // failure here (e.g. Kafka unreachable) would be an unhandled rejection, which now stops the process. Log it instead.
   grpcServer.on(eventSDK.EVENT_RECEIVED, async (eventMessage) => {
-    Logger.isDebugEnabled && Logger.debug('Received eventMessage:', JSON.stringify(eventMessage, null, 2))
-    if (!eventMessage.metadata && eventMessage.content && eventMessage.content.trace && eventMessage.content) {
-      eventMessage.metadata = eventMessage.content
-    }
-    if (LOG_ENABLED) {
-      let logOutput = 'Received Event :: '
-      if (eventMessage.metadata && eventMessage.metadata.trace && eventMessage.metadata.trace.service) {
-        logOutput += `service: ${eventMessage.metadata.trace.service} :: `
-      } if (eventMessage.metadata && eventMessage.metadata.trace && eventMessage.metadata.trace.tags) {
-        if (eventMessage.metadata.trace.tags.trancastionId) {
-          logOutput += `trancastionId: ${eventMessage.metadata.trace.tags.transactionId} :: `
-        }
-        if (eventMessage.metadata.trace.tags.transactionType) {
-          logOutput += `type: ${eventMessage.metadata.trace.tags.transactionType} :: `
-        }
-        if (eventMessage.metadata.trace.tags.transactionAction) {
-          logOutput += `action: ${eventMessage.metadata.trace.tags.transactionAction} `
-        }
-      } if (eventMessage.metadata && eventMessage.metadata.trace) {
-        if (eventMessage.metadata.trace.traceId) {
-          logOutput += `*** Span :: traceId: ${eventMessage.metadata.trace.traceId} :: `
-        } if (eventMessage.metadata.trace.spanId) {
-          logOutput += `spanId: ${eventMessage.metadata.trace.spanId} :: `
-        } if (eventMessage.metadata.trace.tags.tracestate) {
-          logOutput += `tracestate: ${eventMessage.metadata.trace.tags.tracestate}`
-        }
+    try {
+      Logger.isDebugEnabled && Logger.debug('Received eventMessage:', JSON.stringify(eventMessage, null, 2))
+      if (!eventMessage.metadata && eventMessage.content && eventMessage.content.trace && eventMessage.content) {
+        eventMessage.metadata = eventMessage.content
       }
-      Logger.isInfoEnabled && Logger.info(logOutput)
+      if (LOG_ENABLED) {
+        let logOutput = 'Received Event :: '
+        if (eventMessage.metadata && eventMessage.metadata.trace && eventMessage.metadata.trace.service) {
+          logOutput += `service: ${eventMessage.metadata.trace.service} :: `
+        } if (eventMessage.metadata && eventMessage.metadata.trace && eventMessage.metadata.trace.tags) {
+          if (eventMessage.metadata.trace.tags.trancastionId) {
+            logOutput += `trancastionId: ${eventMessage.metadata.trace.tags.transactionId} :: `
+          }
+          if (eventMessage.metadata.trace.tags.transactionType) {
+            logOutput += `type: ${eventMessage.metadata.trace.tags.transactionType} :: `
+          }
+          if (eventMessage.metadata.trace.tags.transactionAction) {
+            logOutput += `action: ${eventMessage.metadata.trace.tags.transactionAction} `
+          }
+        } if (eventMessage.metadata && eventMessage.metadata.trace) {
+          if (eventMessage.metadata.trace.traceId) {
+            logOutput += `*** Span :: traceId: ${eventMessage.metadata.trace.traceId} :: `
+          } if (eventMessage.metadata.trace.spanId) {
+            logOutput += `spanId: ${eventMessage.metadata.trace.spanId} :: `
+          } if (eventMessage.metadata.trace.tags.tracestate) {
+            logOutput += `tracestate: ${eventMessage.metadata.trace.tags.tracestate}`
+          }
+        }
+        Logger.isInfoEnabled && Logger.info(logOutput)
+      }
+      await eventHandler.logEvent(eventMessage)
+    } catch (err) {
+      Logger.isErrorEnabled && Logger.error(`Event Sidecar: failed to send the gRPC event ${eventMessage?.id} to Kafka (traceId: ${eventMessage?.metadata?.trace?.traceId})`, err)
     }
-    await eventHandler.logEvent(eventMessage)
   })
   grpcServer.on('error', async (error) => {
     Logger.isErrorEnabled && Logger.error('grpcServer.onError - error: ', JSON.stringify(error, null, 2))
