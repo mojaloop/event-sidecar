@@ -29,6 +29,7 @@
 
 'use strict'
 
+const { Util } = require('@mojaloop/central-services-shared')
 const Server = require('./server')
 const PJson = require('../package.json')
 const { Command } = require('commander')
@@ -45,14 +46,10 @@ Program.command('server')
   .description('Start the Event Sidecar. Use options to specify server type of none to run both') // command description
   .option('--api', 'Start API server')
   // function to execute when command is used
-  .action(async (args) => {
-    let options = {}
-    if (args.api) {
-      options = {
-        port: Config.PORT
-      }
-    }
-    module.exports = Server.initialize(options.port || 4002)
+  // Util.startingProcess owns the process exit: SIGINT/SIGTERM, an uncaught error or a failed start run Server.stop
+  .action((args) => {
+    const port = args.api ? Config.PORT : 4002
+    module.exports = Util.startingProcess(() => Server.initialize(port), Server.stop)
   })
 
 if (Array.isArray(process.argv) && process.argv.length > 1) {

@@ -101,7 +101,7 @@ Test.serial.beforeEach(() => {
   sandbox.stub(KafkaProducer.prototype, 'constructor').returns(Promise.resolve())
   sandbox.stub(KafkaProducer.prototype, 'connect').returns(Promise.resolve())
   sandbox.stub(KafkaProducer.prototype, 'sendMessage').returns(Promise.resolve())
-  sandbox.stub(KafkaProducer.prototype, 'disconnect').returns(Promise.resolve())
+  sandbox.stub(KafkaProducer.prototype, 'disconnect').yields()
 })
 
 Test.serial.afterEach(() => {
@@ -193,6 +193,22 @@ Test.serial('disconnect from kafka', async test => {
 //
 //   }
 // })
+
+Test.serial('disconnect waits for the producer and removes it, so a second disconnect finds nothing', async test => {
+  await Producer.produceMessage({}, { topicName: 'removedTopic' }, {})
+  await Producer.disconnect('removedTopic')
+  test.true(KafkaProducer.prototype.disconnect.calledOnce)
+  test.throws(() => Producer.getProducer('removedTopic'), { message: 'No producer found for topic removedTopic' })
+  await test.throwsAsync(() => Producer.disconnect('removedTopic'), { message: 'No producer found for topic removedTopic' })
+  await Producer.disconnect()
+  test.true(KafkaProducer.prototype.disconnect.calledOnce, 'disconnect all skips producers already disconnected')
+})
+
+Test.serial('disconnect rejects when the producer reports a disconnect error', async test => {
+  KafkaProducer.prototype.disconnect.yields(new Error('broker gone'))
+  await Producer.produceMessage({}, { topicName: 'failingTopic' }, {})
+  await test.throwsAsync(() => Producer.disconnect('failingTopic'), { message: 'broker gone' })
+})
 
 Test.serial('throw error if failure to disconnect from kafka when disconnecting all Producers', async test => {
   let topicNameFailure

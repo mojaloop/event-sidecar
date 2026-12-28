@@ -86,30 +86,44 @@ const produceMessage = async (messageProtocol, topicConf, config) => {
 const disconnect = async (topicName = null) => {
   if (topicName && typeof topicName === 'string') {
     try {
-      await getProducer(topicName).disconnect()
+      await disconnectProducer(topicName)
     } catch (e) {
       Logger.isErrorEnabled && Logger.error(e)
       throw e
     }
   } else if (topicName === null) {
-    let isError = false
     const errorTopicList = []
-
-    let tpName
-    for (tpName in listOfProducers) {
+    for (const tpName of Object.keys(listOfProducers)) {
       try {
-        await getProducer(tpName).disconnect()
+        await disconnectProducer(tpName)
       } catch (e) {
-        isError = true
         errorTopicList.push({ topic: tpName, error: e.toString() })
       }
     }
-    if (isError) {
+    if (errorTopicList.length > 0) {
       throw Error(`The following Producers could not be disconnected: ${JSON.stringify(errorTopicList)}`)
     }
   } else {
     throw Error(`Unable to disconnect Producer: ${topicName}`)
   }
+}
+
+/**
+ * @function DisconnectProducer
+ *
+ * @param {string} topicName - Producer of the specified topic to be disconnected
+ *
+ * @description Removes the producer from the list first, so a second call never reaches a producer that is already
+ * disconnecting, then flushes it and waits for the disconnect callback
+ *
+ * @returns {object} Promise that settles once the producer has disconnected
+ */
+const disconnectProducer = async (topicName) => {
+  const producer = getProducer(topicName)
+  delete listOfProducers[topicName]
+  await new Promise((resolve, reject) => {
+    producer.disconnect((err) => err ? reject(err) : resolve())
+  })
 }
 
 /**

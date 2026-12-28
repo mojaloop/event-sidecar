@@ -102,7 +102,7 @@ Test.serial.beforeEach(() => {
   sandbox.stub(KafkaProducer.prototype, 'constructor').returns(Promise.resolve())
   sandbox.stub(KafkaProducer.prototype, 'connect').returns(Promise.resolve())
   sandbox.stub(KafkaProducer.prototype, 'sendMessage').returns(Promise.resolve())
-  sandbox.stub(KafkaProducer.prototype, 'disconnect').returns(Promise.resolve())
+  sandbox.stub(KafkaProducer.prototype, 'disconnect').yields()
 })
 
 Test.serial.afterEach(() => {

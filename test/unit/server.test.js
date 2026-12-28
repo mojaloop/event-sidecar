@@ -34,10 +34,12 @@ const Sinon = require('sinon')
 const Logger = require('@mojaloop/central-services-logger')
 const eventSDK = require('@mojaloop/event-sdk')
 const eventHandler = require('../../src/domain/event/handler')
+const KafkaProducer = require('../../src/lib/kafka/producer')
 const ProxyHelper = require('../util/proxyHelper')
 
 let sandbox
 let HapiStub
+let ServerStub
 let ServerFullProxy
 let ServerProxy
 
@@ -51,6 +53,7 @@ setupTest.serial.beforeEach(() => {
 
     ServerFullProxy = ProxyHelper.createServerFullProxy(sandbox)
     HapiStub = ServerFullProxy.HapiStub
+    ServerStub = ServerFullProxy.ServerStub
     ServerProxy = ServerFullProxy.ServerProxy
   } catch (err) {
     Logger.isErrorEnabled && Logger.error(`beforeEach failed with error - ${JSON.stringify(err, null, 2)}`)
@@ -63,6 +66,7 @@ setupTest.serial.afterEach(() => {
     process.env.LOG_ENABLED = TEMP_LOG_ENABLED
     sandbox = null
     HapiStub = null
+    ServerStub = null
     ServerFullProxy = null
     ServerProxy = null
   } catch (err) {
@@ -342,4 +346,127 @@ setupTest.serial('initialize grpc server with service and trancastionId', async 
     test.fail()
   }
   eventHandlerStub.restore()
+})
+
+// event-sdk does not await the EVENT_RECEIVED listener, so a failure in it must be logged, not left as an unhandled
+// rejection: under central-services-logger 12 and Util.startingProcess that would stop the service.
+const emitAndCollectUnhandled = async (grpcServer, eventMessage) => {
+  const unhandled = []
+  const onUnhandled = (reason) => unhandled.push(reason)
+  process.on('unhandledRejection', onUnhandled)
+  try {
+    grpcServer.emit(eventSDK.EVENT_RECEIVED, eventMessage)
+    await new Promise(resolve => setImmediate(resolve))
+    await new Promise(resolve => setImmediate(resolve))
+  } finally {
+    process.off('unhandledRejection', onUnhandled)
+  }
+  return unhandled
+}
+
+setupTest.serial('grpc event: a Kafka produce failure is logged and does not escape as an unhandled rejection', async test => {
+  const kafkaError = new Error('Local: Broker transport failure')
+  const logEventStub = sandbox.stub(eventHandler, 'logEvent').rejects(kafkaError)
+  const errorSpy = sandbox.spy(Logger, 'error')
+  const { grpcServer } = await ServerProxy.initialize()
+  const eventMessage = { id: 'event-1', metadata: { trace: { traceId: 'trace-1', spanId: 'span-1', tags: {} } } }
+
+  test.deepEqual(await emitAndCollectUnhandled(grpcServer, eventMessage), [])
+  test.true(logEventStub.calledOnceWithExactly(eventMessage))
+  test.true(errorSpy.calledWith(
+    'Event Sidecar: failed to send the gRPC event event-1 to Kafka (traceId: trace-1)', kafkaError
+  ))
+  await test.notThrowsAsync(grpcServer.listeners(eventSDK.EVENT_RECEIVED)[0](eventMessage), 'the listener resolves')
+})
+
+setupTest.serial('grpc event: an error before the Kafka call is logged and does not escape as an unhandled rejection', async test => {
+  const logEventStub = sandbox.stub(eventHandler, 'logEvent').resolves(true)
+  const errorSpy = sandbox.spy(Logger, 'error')
+  const { grpcServer } = await ServerProxy.initialize()
+  // with LOG_ENABLED, a trace without tags throws while building the log line
+  const eventMessage = { id: 'event-2', metadata: { trace: { traceId: 'trace-2', spanId: 'span-2' } } }
+
+  test.deepEqual(await emitAndCollectUnhandled(grpcServer, eventMessage), [])
+  test.false(logEventStub.called)
+  test.true(errorSpy.calledWith(
+    'Event Sidecar: failed to send the gRPC event event-2 to Kafka (traceId: trace-2)', Sinon.match.instanceOf(TypeError)
+  ))
+})
+
+setupTest.serial('stop closes the HTTP server, the gRPC server and the Kafka producers once', async test => {
+  const disconnectStub = sandbox.stub(KafkaProducer, 'disconnect').resolves()
+  const { grpcServer } = await ServerProxy.initialize()
+  const tryShutdownSpy = sandbox.spy(grpcServer.server, 'tryShutdown')
+
+  await ServerProxy.stop()
+  test.true(ServerStub.stop.calledOnceWithExactly({ timeout: 3000 }))
+  test.true(tryShutdownSpy.calledOnce)
+  test.true(disconnectStub.calledOnce)
+  test.true(ServerStub.stop.calledBefore(tryShutdownSpy))
+  test.true(tryShutdownSpy.calledBefore(disconnectStub))
+
+  await ServerProxy.stop()
+  test.true(ServerStub.stop.calledOnce, 'HTTP server is not stopped twice')
+  test.true(tryShutdownSpy.calledOnce, 'gRPC server is not stopped twice')
+})
+
+setupTest.serial('stop after a failed start closes the gRPC server that was started', async test => {
+  const disconnectStub = sandbox.stub(KafkaProducer, 'disconnect').resolves()
+  ServerStub.start.rejects(new Error('listen EADDRINUSE'))
+
+  await test.throwsAsync(() => ServerProxy.initialize(), { message: 'listen EADDRINUSE' })
+  await ServerProxy.stop()
+  test.false(ServerStub.stop.called, 'the HTTP server never started')
+  test.true(disconnectStub.calledOnce)
+})
+
+setupTest.serial('stop reports a Kafka producer disconnect failure as an AggregateError', async test => {
+  const disconnectError = new Error('disconnect failed')
+  sandbox.stub(KafkaProducer, 'disconnect').rejects(disconnectError)
+  await ServerProxy.initialize()
+
+  const err = await test.throwsAsync(() => ServerProxy.stop(), { instanceOf: AggregateError, message: 'stop failed' })
+  test.deepEqual(err.errors, [disconnectError])
+})
+
+setupTest.serial('stop runs every step when earlier ones fail and throws the failures together', async test => {
+  const httpError = new Error('http stop failed')
+  const grpcError = new Error('grpc stop failed')
+  const disconnectStub = sandbox.stub(KafkaProducer, 'disconnect').resolves()
+  ServerStub.stop.rejects(httpError)
+  const { grpcServer } = await ServerProxy.initialize()
+  sandbox.stub(grpcServer.server, 'tryShutdown').throws(grpcError)
+
+  const err = await test.throwsAsync(() => ServerProxy.stop(), { instanceOf: AggregateError, message: 'stop failed' })
+  test.deepEqual(err.errors, [httpError, grpcError])
+  test.true(ServerStub.stop.calledOnce)
+  test.true(grpcServer.server.tryShutdown.calledOnce)
+  test.true(disconnectStub.calledOnce, 'the Kafka producers are still disconnected')
+
+  await ServerProxy.stop()
+  test.true(ServerStub.stop.calledOnce, 'a second stop does not retry the HTTP server')
+  test.true(grpcServer.server.tryShutdown.calledOnce, 'a second stop does not retry the gRPC server')
+})
+
+setupTest.serial('stopRPCServer waits for tryShutdown', async test => {
+  const grpcServer = {
+    server: {
+      tryShutdown: sandbox.stub().yields(),
+      forceShutdown: sandbox.stub()
+    }
+  }
+  await ServerProxy.stopRPCServer(grpcServer, 1000)
+  test.true(grpcServer.server.tryShutdown.calledOnce)
+  test.false(grpcServer.server.forceShutdown.called)
+})
+
+setupTest.serial('stopRPCServer forces the shutdown when in-flight calls do not finish in time', async test => {
+  const grpcServer = {
+    server: {
+      tryShutdown: sandbox.stub(),
+      forceShutdown: sandbox.stub()
+    }
+  }
+  await ServerProxy.stopRPCServer(grpcServer, 10)
+  test.true(grpcServer.server.forceShutdown.calledOnce)
 })
